@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOT py-硬件外化活动数据处理工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body class="bg-slate-50">
+  <div class="max-w-[1400px] mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold text-slate-800">MOT py-硬件外化活动数据处理工具</h1>
+    </header>
+
+    <div class="flex gap-2 mb-6">
+      <button class="sheet-tab active px-5 py-2 rounded-lg font-medium transition-all" data-tab="daily">日常播报</button>
+      <button class="sheet-tab px-5 py-2 rounded-lg font-medium transition-all" data-tab="recycle">数据回收</button>
+    </div>
+
+    <div id="daily-tab" class="tab-content">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
+        <div class="text-lg font-semibold flex items-center gap-2 mb-4">
+          <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+          文件上传
+        </div>
+        <div class="text-sm text-slate-500 mb-3">从【MOT-硬件外化活动】按【学期ID】选择【班级】维度筛选数据后下载上传<br><a href="https://data.corp.hetao101.com/dc-report-fe/project/6/portal/12/dashboard/5151" target="_blank" class="text-blue-600 hover:text-blue-700">数据看板地址</a></div>
+        <div class="upload-card" id="daily-upload">
+          <div class="flex flex-col items-center justify-center py-8">
+            <svg class="w-12 h-12 text-slate-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <p class="text-slate-500 mb-1">拖拽文件到此处上传</p>
+            <p class="text-sm text-slate-400">或点击选择文件</p>
+            <input type="file" id="daily-file-input" accept=".xlsx,.xls" class="hidden">
+          </div>
+          <div id="daily-file-info" class="hidden mt-4 pt-4 border-t border-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-slate-600"><span class="chip">已加载</span> <span id="daily-file-name"></span></span>
+              <button id="daily-reupload" class="text-sm text-blue-600 hover:text-blue-700">重新上传</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
+        <div class="text-lg font-semibold flex items-center gap-2 mb-4">
+          <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+          文件处理
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button id="daily-process" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition-all">文件处理</button>
+          <button id="daily-download" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium transition-all">下载Excel</button>
+        </div>
+      </div>
+
+      <div id="daily-preview-area" class="hidden">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
+          <div class="text-lg font-semibold flex items-center gap-2 mb-4">
+            <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+            数据预览
+          </div>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <label class="text-sm text-slate-600">标题：</label>
+              <input type="text" id="daily-title" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-64">
+            </div>
+            <select id="daily-title-select" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="">自定义标题</option>
+              <option value="周五13：30数据">周五13：30数据</option>
+              <option value="周六17：00数据">周六17：00数据</option>
+              <option value="周六20：00数据">周六20：00数据</option>
+              <option value="周日14：00数据">周日14：00数据</option>
+              <option value="周日17：00数据">周日17：00数据</option>
+            </select>
+            <button id="daily-highlight" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-all">黄色高亮选中</button>
+            <button id="daily-copy-image" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-all">数据图片复制</button>
+          </div>
+          <div class="overflow-auto max-h-[500px]">
+            <table id="daily-table" class="preview-table w-full"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="recycle-tab" class="tab-content hidden">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
+        <div class="text-lg font-semibold flex items-center gap-2 mb-4">
+          <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+          文件上传
+        </div>
+        <div class="text-sm text-slate-500 mb-3">从【MOT-硬件外化活动】按【学期ID】选择【期次】维度筛选数据后下载上传<br><a href="https://data.corp.hetao101.com/dc-report-fe/project/6/portal/12/dashboard/5151" target="_blank" class="text-blue-600 hover:text-blue-700">数据看板地址</a></div>
+        <div class="upload-card" id="recycle-upload">
+          <div class="flex flex-col items-center justify-center py-8">
+            <svg class="w-12 h-12 text-slate-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <p class="text-slate-500 mb-1">拖拽文件到此处上传</p>
+            <p class="text-sm text-slate-400">或点击选择文件</p>
+            <input type="file" id="recycle-file-input" accept=".xlsx,.xls" class="hidden">
+          </div>
+          <div id="recycle-file-info" class="hidden mt-4 pt-4 border-t border-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm text-slate-600"><span class="chip">已加载</span> <span id="recycle-file-name"></span></span>
+              <button id="recycle-reupload" class="text-sm text-blue-600 hover:text-blue-700">重新上传</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
+        <div class="text-lg font-semibold flex items-center gap-2 mb-4">
+          <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+          文件处理
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button id="recycle-process" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium transition-all">文件处理</button>
+          <button id="recycle-download" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium transition-all">下载Excel</button>
+        </div>
+      </div>
+
+      <div id="recycle-preview-area" class="hidden">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
+          <div class="text-lg font-semibold flex items-center gap-2 mb-4">
+            <span class="w-1.5 h-5 bg-blue-600 rounded-full"></span>
+            数据回收预览
+          </div>
+          <div class="flex flex-wrap items-center gap-3 mb-4">
+            <button id="recycle-copy" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-all">复制（仅数据）</button>
+          </div>
+          <div class="overflow-auto max-h-[500px]">
+            <table id="recycle-table" class="preview-table w-full"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="image-modal" class="modal-mask fixed inset-0 flex items-center justify-center z-50 hidden">
+      <div class="bg-white rounded-xl p-4 max-w-[90%] max-h-[90%] overflow-auto">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-semibold">图片预览</h3>
+          <button id="modal-close" class="text-slate-400 hover:text-slate-600">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <img id="preview-image" src="" alt="预览图片" class="max-w-full">
+        <button id="copy-image-btn" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">复制到剪贴板</button>
+      </div>
+    </div>
+
+    <div id="filter-dropdown" class="filter-dropdown hidden">
+      <div class="filter-header">
+        <span class="filter-title">筛选</span>
+        <button id="filter-close" class="filter-close-btn">✕</button>
+      </div>
+      <div class="filter-search">
+        <input type="text" id="filter-search-input" placeholder="搜索..." class="w-full px-3 py-2 border border-slate-300 rounded text-sm">
+      </div>
+      <div class="filter-list" id="filter-list"></div>
+      <div class="filter-footer">
+        <button id="filter-ok" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-medium">确定</button>
+        <button id="filter-cancel" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded text-sm font-medium">取消</button>
+      </div>
+    </div>
+
+    <div id="clip-toast" class="clip-toast">已复制到剪贴板</div>
+  </div>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
