@@ -981,15 +981,13 @@ function loadCachedData() {
   if (dailyCached) {
     try {
       const parsed = JSON.parse(dailyCached);
-      if (Date.now() - parsed.timestamp < 24 * 60 * 60 * 1000) {
-        dailyRawData = parsed.data;
-        const info = document.getElementById('daily-file-info');
-        const name = document.getElementById('daily-file-name');
-        const card = document.getElementById('daily-upload');
-        name.textContent = '上次上传的数据（已缓存）';
-        info.classList.remove('hidden');
-        card.classList.add('loaded');
-      }
+      dailyRawData = parsed.data;
+      const info = document.getElementById('daily-file-info');
+      const name = document.getElementById('daily-file-name');
+      const card = document.getElementById('daily-upload');
+      name.textContent = '上次上传的数据（已缓存）';
+      info.classList.remove('hidden');
+      card.classList.add('loaded');
     } catch (e) {
       localStorage.removeItem(STORAGE_KEY_DAILY);
     }
@@ -999,15 +997,13 @@ function loadCachedData() {
   if (recycleCached) {
     try {
       const parsed = JSON.parse(recycleCached);
-      if (Date.now() - parsed.timestamp < 24 * 60 * 60 * 1000) {
-        recycleRawData = parsed.data;
-        const info = document.getElementById('recycle-file-info');
-        const name = document.getElementById('recycle-file-name');
-        const card = document.getElementById('recycle-upload');
-        name.textContent = '上次上传的数据（已缓存）';
-        info.classList.remove('hidden');
-        card.classList.add('loaded');
-      }
+      recycleRawData = parsed.data;
+      const info = document.getElementById('recycle-file-info');
+      const name = document.getElementById('recycle-file-name');
+      const card = document.getElementById('recycle-upload');
+      name.textContent = '上次上传的数据（已缓存）';
+      info.classList.remove('hidden');
+      card.classList.add('loaded');
     } catch (e) {
       localStorage.removeItem(STORAGE_KEY_RECYCLE);
     }
